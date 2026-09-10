@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Phone,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -155,11 +156,16 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="hero-visual reveal-up delay-2" aria-label="Abstract neural signal graphic">
+          <div className="hero-visual reveal-up delay-2" aria-label="Abstract neural signal graphic with reserved profile photo space">
             <div className="visual-orbit orbit-one" />
             <div className="visual-orbit orbit-two" />
             <div className="visual-grid" />
             <div className="visual-core"><BrainCircuit size={76} strokeWidth={1.1} /></div>
+            <div className="hero-portrait-slot">
+              <div className="portrait-slot-art"><UserRound size={34} strokeWidth={1.1} /></div>
+              <span className="portrait-slot-label">YOUR PHOTO</span>
+              <small>portrait / 01</small>
+            </div>
             <span className="signal-tag tag-a">VISION / 01</span>
             <span className="signal-tag tag-b">SIGNAL → SENSE</span>
             <span className="signal-tag tag-c">REAL-TIME</span>
@@ -174,7 +180,7 @@ export default function Home() {
         <section id="work" className="work-section section-pad">
           <div className="section-heading">
             <div><span className="section-kicker">02 / Selected work</span><h2>Curiosity, made<br /><em>practical.</em></h2></div>
-            <p className="section-intro">Two projects where machine learning leaves the notebook and starts paying attention to the world around it.</p>
+            <p className="section-intro">Selected projects and field notes where machine learning leaves the notebook and starts paying attention to the world around it.</p>
           </div>
 
           <div className="project-stack">
@@ -207,6 +213,21 @@ export default function Home() {
                 <div className="map-road road-one" /><div className="map-road road-two" /><div className="map-road road-three" />
                 <span className="map-pin pin-one" /><span className="map-pin pin-two" /><span className="map-pin pin-three" />
                 <div className="route-legend"><span className="legend-dot green" /> clear <span className="legend-dot amber" /> caution <span className="legend-dot red" /> hazard</div>
+              </div>
+            </article>
+
+            <article className="project-card project-card-compact">
+              <div className="project-number">03</div>
+              <div className="project-main">
+                <div className="project-topline"><span>Data Science · Techvolt internship</span><span className="project-status"><BarChart3 size={14} /> analysis layer</span></div>
+                <h3>From raw rows<br /><span>to clear decisions.</span></h3>
+                <p>End-to-end analysis across 5,000+ records: cleaning, exploratory analysis, feature engineering, model evaluation, and 10+ visual reports built to make patterns legible.</p>
+                <div className="tag-row"><span>Regression</span><span>Classification</span><span>EDA</span><span>Matplotlib</span></div>
+              </div>
+              <div className="project-visual chart-visual">
+                <div className="chart-label"><span>model readiness</span><strong>+ 28%</strong></div>
+                <div className="chart-lines"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+                <div className="chart-axis"><span>01</span><span>05k+</span><span>records</span></div>
               </div>
             </article>
           </div>
