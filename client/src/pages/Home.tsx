@@ -2,6 +2,7 @@ import {
   ArrowDown,
   ArrowUpRight,
   BarChart3,
+  Bot,
   BrainCircuit,
   Check,
   ChevronRight,
@@ -41,6 +42,13 @@ const skills = [
   { label: "Pandas + NumPy", type: "08" },
 ];
 
+const guideSteps = [
+  { target: "about", eyebrow: "01 / Welcome", title: "Start with the signal.", body: "This is Maheshwaran — an AI/ML engineer focused on turning data, vision, and real-world utility into thoughtful systems." },
+  { target: "work", eyebrow: "02 / Selected work", title: "See intelligence in motion.", body: "Explore two AI builds and one data-science case study: emotion-aware music, safer routes, and decisions made clearer through data." },
+  { target: "skills", eyebrow: "03 / The toolkit", title: "Meet the working stack.", body: "Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy are the tools behind the work." },
+  { target: "contact", eyebrow: "04 / Next step", title: "Start a useful conversation.", body: "Have a problem worth exploring? Send Maheshwaran an email or use the contact details to start a conversation." },
+];
+
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
@@ -49,6 +57,9 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("about");
   const [copied, setCopied] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
 
   useEffect(() => {
     const sections = navItems
@@ -81,6 +92,36 @@ export default function Home() {
     scrollToId(id);
     setMenuOpen(false);
   };
+
+  const openGuide = () => setGuideOpen(true);
+  const closeGuide = () => {
+    setGuideOpen(false);
+    setTourActive(false);
+  };
+  const startTour = () => {
+    setTourIndex(0);
+    setTourActive(true);
+    setGuideOpen(true);
+    window.setTimeout(() => scrollToId(guideSteps[0].target), 80);
+  };
+  const moveTour = (direction: 1 | -1) => {
+    const nextIndex = tourIndex + direction;
+    if (nextIndex >= guideSteps.length) {
+      closeGuide();
+      return;
+    }
+    const safeIndex = Math.max(0, nextIndex);
+    setTourIndex(safeIndex);
+    setTourActive(true);
+    scrollToId(guideSteps[safeIndex].target);
+  };
+  const jumpToGuideStep = (index: number) => {
+    setTourIndex(index);
+    setTourActive(true);
+    setGuideOpen(true);
+    scrollToId(guideSteps[index].target);
+  };
+  const activeGuideStep = guideSteps[tourIndex];
 
   return (
     <div className="site-shell">
@@ -131,7 +172,7 @@ export default function Home() {
       )}
 
       <main>
-        <section id="about" className="hero section-pad">
+        <section id="about" className={`hero section-pad ${tourActive && activeGuideStep.target === "about" ? "tour-focus" : ""}`}>
           <div className="hero-copy">
             <div className="eyebrow reveal-up"><span className="eyebrow-line" /> AI/ML Engineer · Erode, India</div>
             <h1 className="hero-title reveal-up delay-1">
@@ -177,7 +218,7 @@ export default function Home() {
           <div className="scroll-cue"><span>SCROLL TO DISCOVER</span><ArrowDown size={15} /></div>
         </section>
 
-        <section id="work" className="work-section section-pad">
+        <section id="work" className={`work-section section-pad ${tourActive && activeGuideStep.target === "work" ? "tour-focus" : ""}`}>
           <div className="section-heading">
             <div><span className="section-kicker">02 / Selected work</span><h2>Curiosity, made<br /><em>practical.</em></h2></div>
             <p className="section-intro">Selected projects and field notes where machine learning leaves the notebook and starts paying attention to the world around it.</p>
@@ -233,7 +274,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="skills" className="skills-section section-pad">
+        <section id="skills" className={`skills-section section-pad ${tourActive && activeGuideStep.target === "skills" ? "tour-focus" : ""}`}>
           <div className="section-heading skills-heading">
             <div><span className="section-kicker">03 / The toolkit</span><h2>Tools for the<br /><em>unknown.</em></h2></div>
             <p className="section-intro">A practical stack, shaped by shipping projects end-to-end — from messy datasets and camera frames to APIs people can actually use.</p>
@@ -269,12 +310,43 @@ export default function Home() {
           <div className="education-strip"><div><span className="section-kicker">Education</span><strong>B.E. — Artificial Intelligence & Machine Learning</strong><span>PPG Institute of Technology · Coimbatore · 2023–present · CGPA 7.0</span></div><div className="education-score">7.0<span>CGPA</span></div></div>
         </section>
 
-        <section id="contact" className="contact-section section-pad">
+        <section id="contact" className={`contact-section section-pad ${tourActive && activeGuideStep.target === "contact" ? "tour-focus" : ""}`}>
           <div className="contact-visual"><div className="contact-spark"><Sparkles size={26} /></div><span className="contact-rotated">AVAILABLE FOR GOOD PROBLEMS</span></div>
           <div className="contact-copy"><span className="section-kicker">05 / Make something useful</span><h2>Have a signal<br />worth following?</h2><p>I&apos;m always up for thoughtful conversations about AI, computer vision, data, and the things they can unlock.</p><div className="contact-actions"><a className="button button-accent" href="mailto:maheshwaranbabu726@gmail.com">Send an email <Mail size={17} /></a><button className="text-link copy-button" onClick={handleCopyEmail}>{copied ? <><Check size={16} /> Copied to clipboard</> : <><MessageCircle size={16} /> Copy email</>}</button></div></div>
           <div className="contact-details"><a href="mailto:maheshwaranbabu726@gmail.com"><Mail size={17} /> maheshwaranbabu726@gmail.com</a><a href="tel:+918015976073"><Phone size={17} /> +91 80159 76073</a><span><MapPin size={17} /> Erode, India</span><div className="socials"><a aria-label="LinkedIn" href="https://www.linkedin.com" target="_blank" rel="noreferrer"><Linkedin size={18} /></a><a aria-label="GitHub" href="https://github.com" target="_blank" rel="noreferrer"><Github size={18} /></a></div></div>
         </section>
       </main>
+
+      <div className={`guide-dock ${guideOpen ? "is-open" : ""}`}>
+        {guideOpen && (
+          <div className="guide-panel" role="dialog" aria-label="Mahesh's portfolio guide">
+            <div className="guide-panel-topline"><span><span className="status-pulse" /> GUIDE / 01</span><button onClick={closeGuide} aria-label="Close guide"><X size={16} /></button></div>
+            {tourActive ? (
+              <>
+                <div className="guide-progress"><span style={{ width: `${((tourIndex + 1) / guideSteps.length) * 100}%` }} /></div>
+                <span className="guide-eyebrow">{activeGuideStep.eyebrow}</span>
+                <h3>{activeGuideStep.title}</h3>
+                <p>{activeGuideStep.body}</p>
+                <div className="guide-actions"><button className="guide-secondary" onClick={() => moveTour(-1)} disabled={tourIndex === 0}>Back</button><button className="guide-primary" onClick={() => moveTour(1)}>{tourIndex === guideSteps.length - 1 ? "Finish tour" : "Next"}<ChevronRight size={15} /></button></div>
+              </>
+            ) : (
+              <>
+                <div className="guide-orb-small"><Bot size={22} /></div>
+                <span className="guide-eyebrow">Mahesh&apos;s Guide</span>
+                <h3>Want the quick tour?</h3>
+                <p>I can point out the work, tools, and experience behind this portfolio.</p>
+                <button className="guide-primary guide-wide" onClick={startTour}>Start guided tour <ArrowUpRight size={15} /></button>
+                <div className="guide-quick-links"><button onClick={() => jumpToGuideStep(1)}>Best project <ArrowUpRight size={13} /></button><button onClick={() => jumpToGuideStep(2)}>Tech stack <ArrowUpRight size={13} /></button><button onClick={() => jumpToGuideStep(3)}>Contact <ArrowUpRight size={13} /></button></div>
+              </>
+            )}
+          </div>
+        )}
+        <button className="guide-trigger" onClick={guideOpen ? closeGuide : openGuide} aria-label={guideOpen ? "Close Mahesh's guide" : "Open Mahesh's guide"} aria-expanded={guideOpen}>
+          <span className="guide-trigger-ring" />
+          {guideOpen ? <X size={21} /> : <Bot size={21} />}
+          <span className="guide-trigger-label">{guideOpen ? "close guide" : "guide me"}</span>
+        </button>
+      </div>
 
       <footer className="site-footer"><div className="brand-mark"><span className="brand-dot" /><span>MB<span className="brand-slash">/</span>AI</span></div><span>Built with curiosity · 2025</span><span>React + Vite · <a href="#about">Back to top ↑</a></span></footer>
     </div>
