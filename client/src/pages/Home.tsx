@@ -18,6 +18,8 @@ import {
   Phone,
   Sparkles,
   UserRound,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -60,6 +62,8 @@ export default function Home() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const voiceSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
     const sections = navItems
@@ -75,7 +79,10 @@ export default function Home() {
       { rootMargin: "-20% 0px -60% 0px", threshold: [0.1, 0.3, 0.6] },
     );
     sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   const handleCopyEmail = async () => {
@@ -93,15 +100,42 @@ export default function Home() {
     setMenuOpen(false);
   };
 
+  const speakGuide = (text: string) => {
+    if (!voiceSupported) return;
+    window.speechSynthesis.cancel();
+    setIsSpeaking(true);
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.94;
+    utterance.pitch = 1.08;
+    utterance.volume = 0.9;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const toggleVoice = () => {
+    if (!voiceSupported) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    speakGuide(`${activeGuideStep.title} ${activeGuideStep.body}`);
+  };
+
   const openGuide = () => setGuideOpen(true);
   const closeGuide = () => {
     setGuideOpen(false);
     setTourActive(false);
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
   };
   const startTour = () => {
     setTourIndex(0);
     setTourActive(true);
     setGuideOpen(true);
+    speakGuide(`${guideSteps[0].title} ${guideSteps[0].body}`);
     window.setTimeout(() => scrollToId(guideSteps[0].target), 80);
   };
   const moveTour = (direction: 1 | -1) => {
@@ -114,12 +148,14 @@ export default function Home() {
     setTourIndex(safeIndex);
     setTourActive(true);
     scrollToId(guideSteps[safeIndex].target);
+    speakGuide(`${guideSteps[safeIndex].title} ${guideSteps[safeIndex].body}`);
   };
   const jumpToGuideStep = (index: number) => {
     setTourIndex(index);
     setTourActive(true);
     setGuideOpen(true);
     scrollToId(guideSteps[index].target);
+    speakGuide(`${guideSteps[index].title} ${guideSteps[index].body}`);
   };
   const activeGuideStep = guideSteps[tourIndex];
 
@@ -320,10 +356,11 @@ export default function Home() {
       <div className={`guide-dock ${guideOpen ? "is-open" : ""}`}>
         {guideOpen && (
           <div className="guide-panel" role="dialog" aria-label="Mahesh's portfolio guide">
-            <div className="guide-panel-topline"><span><span className="status-pulse" /> GUIDE / 01</span><button onClick={closeGuide} aria-label="Close guide"><X size={16} /></button></div>
+            <div className="guide-panel-topline"><span><span className={`status-pulse ${isSpeaking ? "speaking-pulse" : ""}`} /> MIRA / PORTFOLIO GUIDE</span><button onClick={closeGuide} aria-label="Close guide"><X size={16} /></button></div>
             {tourActive ? (
               <>
                 <div className="guide-progress"><span style={{ width: `${((tourIndex + 1) / guideSteps.length) * 100}%` }} /></div>
+                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><button className="voice-button" onClick={toggleVoice} disabled={!voiceSupported} aria-label={isSpeaking ? "Pause Mira's voice" : "Play Mira's voice"}>{isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}{isSpeaking ? "pause voice" : voiceSupported ? "hear Mira" : "voice unavailable"}</button></div>
                 <span className="guide-eyebrow">{activeGuideStep.eyebrow}</span>
                 <h3>{activeGuideStep.title}</h3>
                 <p>{activeGuideStep.body}</p>
@@ -332,6 +369,7 @@ export default function Home() {
             ) : (
               <>
                 <div className="guide-orb-small"><Bot size={22} /></div>
+                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><span className="guide-persona-role">your portfolio guide</span></div>
                 <span className="guide-eyebrow">Mahesh&apos;s Guide</span>
                 <h3>Want the quick tour?</h3>
                 <p>I can point out the work, tools, and experience behind this portfolio.</p>
@@ -344,7 +382,7 @@ export default function Home() {
         <button className="guide-trigger" onClick={guideOpen ? closeGuide : openGuide} aria-label={guideOpen ? "Close Mahesh's guide" : "Open Mahesh's guide"} aria-expanded={guideOpen}>
           <span className="guide-trigger-ring" />
           {guideOpen ? <X size={21} /> : <Bot size={21} />}
-          <span className="guide-trigger-label">{guideOpen ? "close guide" : "guide me"}</span>
+          <span className="guide-trigger-label">{guideOpen ? "close Mira" : "meet Mira"}</span>
         </button>
       </div>
 
