@@ -183,3 +183,6 @@ h2 em { color: var(--acid); font-weight: 400; }
 .guide-chat-form button { display: grid; place-items: center; color: var(--ink); cursor: pointer; background: var(--acid); }
 .guide-chat-form button:hover { background: var(--acid-soft); }
 @media (max-width: 600px) { .guide-chat-log { max-height: 120px; }.guide-chat-divider { margin-top: 14px; }.guide-panel { max-height: calc(100vh - 34px); overflow-y: auto; } }
+
+.guide-resume-action { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 9px; color: var(--ink); background: var(--acid); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .04em; transition: transform .18s ease, background .18s ease; }
+.guide-resume-action:hover { background: var(--acid-soft); transform: translateY(-1px); }
