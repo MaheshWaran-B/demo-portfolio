@@ -20,9 +20,10 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  Send,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 const resumePath = "/manus-storage/bmahesh_cfffa965.pdf";
 
@@ -48,7 +49,8 @@ const guideSteps = [
   { target: "about", eyebrow: "01 / Welcome", title: "Start with the signal.", body: "This is Maheshwaran — an AI/ML engineer focused on turning data, vision, and real-world utility into thoughtful systems." },
   { target: "work", eyebrow: "02 / Selected work", title: "See intelligence in motion.", body: "Explore two AI builds and one data-science case study: emotion-aware music, safer routes, and decisions made clearer through data." },
   { target: "skills", eyebrow: "03 / The toolkit", title: "Meet the working stack.", body: "Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy are the tools behind the work." },
-  { target: "contact", eyebrow: "04 / Next step", title: "Start a useful conversation.", body: "Have a problem worth exploring? Send Maheshwaran an email or use the contact details to start a conversation." },
+  { target: "experience", eyebrow: "04 / Experience", title: "See the real-world loop.", body: "At Techvolt, Maheshwaran worked across 5,000+ records, building regression and classification models and translating the results into 10+ visual reports." },
+  { target: "contact", eyebrow: "05 / Next step", title: "Start a useful conversation.", body: "Have a problem worth exploring? Send Maheshwaran an email or use the contact details to start a conversation." },
 ];
 
 function scrollToId(id: string) {
@@ -63,6 +65,10 @@ export default function Home() {
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState<Array<{ from: "mira" | "recruiter"; text: string }>>([
+    { from: "mira", text: "Hi, I’m Mira. Ask me to open a project, explain the stack, or show Maheshwaran’s experience." },
+  ]);
   const voiceSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
@@ -122,6 +128,46 @@ export default function Home() {
       return;
     }
     speakGuide(`${activeGuideStep.title} ${activeGuideStep.body}`);
+  };
+
+  const answerRecruiter = (question: string) => {
+    const q = question.toLowerCase();
+    if (q.includes("emotion") || q.includes("music") || q.includes("facial") || q.includes("computer vision")) {
+      jumpToGuideStep(1);
+      return "Opening Emotion-Based Music Recommendation. It uses facial emotion recognition with Inception v3, OpenCV, TensorFlow, and Python to connect a detected mood with a playlist.";
+    }
+    if (q.includes("route") || q.includes("safe") || q.includes("geospatial") || q.includes("map")) {
+      jumpToGuideStep(1);
+      return "Here is Route 360. It combines traffic, incidents, weather, and routing data to create a safer, clearer decision layer for Indian roads.";
+    }
+    if (q.includes("data") || q.includes("techvolt") || q.includes("5000") || q.includes("regression") || q.includes("classification")) {
+      jumpToGuideStep(3);
+      return "Opening the experience section. At Techvolt, Maheshwaran analyzed 5,000+ records, built regression and classification models, and created 10+ visual reports.";
+    }
+    if (q.includes("skill") || q.includes("stack") || q.includes("technology") || q.includes("technolog")) {
+      jumpToGuideStep(2);
+      return "Opening the toolkit. The core stack includes Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy.";
+    }
+    if (q.includes("contact") || q.includes("email") || q.includes("hire") || q.includes("reach")) {
+      jumpToGuideStep(4);
+      return "Taking you to contact. Maheshwaran is open to thoughtful conversations about AI, computer vision, data, and useful product ideas.";
+    }
+    if (q.includes("who") || q.includes("about") || q.includes("mahesh")) {
+      jumpToGuideStep(0);
+      return "Maheshwaran is an AI/ML engineer from Erode, India, focused on practical machine learning, computer vision, and data-driven experiences.";
+    }
+    return "I can help with the portfolio. Try asking: ‘show the music project’, ‘explain the route project’, ‘what technologies does he use?’, or ‘show his experience’.";
+  };
+
+  const handleChatSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = chatInput.trim();
+    if (!question) return;
+    setChatMessages((messages) => [...messages, { from: "recruiter", text: question }]);
+    setChatInput("");
+    const response = answerRecruiter(question);
+    setChatMessages((messages) => [...messages, { from: "mira", text: response }]);
+    speakGuide(response);
   };
 
   const openGuide = () => setGuideOpen(true);
@@ -334,7 +380,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="experience-section section-pad">
+        <section id="experience" className={`experience-section section-pad ${tourActive && activeGuideStep.target === "experience" ? "tour-focus" : ""}`}>
           <div className="section-heading experience-heading">
             <div><span className="section-kicker">04 / Experience</span><h2>Learning by<br /><em>doing.</em></h2></div>
           </div>
@@ -377,6 +423,12 @@ export default function Home() {
                 <div className="guide-quick-links"><button onClick={() => jumpToGuideStep(1)}>Best project <ArrowUpRight size={13} /></button><button onClick={() => jumpToGuideStep(2)}>Tech stack <ArrowUpRight size={13} /></button><button onClick={() => jumpToGuideStep(3)}>Contact <ArrowUpRight size={13} /></button></div>
               </>
             )}
+            <div className="guide-chat-divider"><span>ASK MIRA</span><span>portfolio knowledge / local</span></div>
+            <div className="guide-chat-log" aria-live="polite">
+              {chatMessages.slice(-4).map((message, index) => <div className={`guide-message ${message.from}`} key={`${message.from}-${index}`}><span>{message.from === "mira" ? "M" : "YOU"}</span><p>{message.text}</p></div>)}
+            </div>
+            <div className="guide-chat-prompts"><button type="button" onClick={() => setChatInput("Show the music project")}>music project</button><button type="button" onClick={() => setChatInput("What technologies does he use?")}>tech stack</button><button type="button" onClick={() => setChatInput("Show his experience")}>experience</button></div>
+            <form className="guide-chat-form" onSubmit={handleChatSubmit}><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Mira about the portfolio…" aria-label="Ask Mira about the portfolio" /><button type="submit" aria-label="Send question"><Send size={15} /></button></form>
           </div>
         )}
         <button className="guide-trigger" onClick={guideOpen ? closeGuide : openGuide} aria-label={guideOpen ? "Close Mahesh's guide" : "Open Mahesh's guide"} aria-expanded={guideOpen}>
