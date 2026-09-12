@@ -20,6 +20,7 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  RotateCcw,
   Send,
   X,
 } from "lucide-react";
@@ -32,6 +33,10 @@ const miraAudio = [
   "/manus-storage/mira-toolkit_77b7dc87.wav",
   "/manus-storage/mira-experience_4aac6681.wav",
   "/manus-storage/mira-contact_3c1477ed.wav",
+  "/manus-storage/mira-introduction_855a712e.wav",
+  "/manus-storage/mira-availability_676a15be.wav",
+  "/manus-storage/mira-collaboration_2caaeb4a.wav",
+  "/manus-storage/mira-help_5a57516e.wav",
 ];
 
 const navItems = [
@@ -75,6 +80,7 @@ export default function Home() {
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [volume, setVolume] = useState(0.9);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<MiraMessage[]>([
     { from: "mira", text: "Hi, I’m Mira. Ask me to open a project, explain the stack, or show Maheshwaran’s experience." },
@@ -127,8 +133,25 @@ export default function Home() {
     audio.pause();
     audio.currentTime = 0;
     audio.src = miraAudio[stepIndex];
+    audio.volume = volume;
     setIsSpeaking(true);
     audio.play().catch(() => setIsSpeaking(false));
+  };
+
+  const handleVolumeChange = (value: number) => {
+    setVolume(value);
+    if (miraAudioRef.current) miraAudioRef.current.volume = value;
+  };
+
+  const replayVoice = () => {
+    if (miraAudioRef.current?.src) {
+      miraAudioRef.current.currentTime = 0;
+      miraAudioRef.current.volume = volume;
+      setIsSpeaking(true);
+      miraAudioRef.current.play().catch(() => setIsSpeaking(false));
+    } else {
+      playMiraAudio(tourIndex);
+    }
   };
 
   const toggleVoice = () => {
@@ -166,11 +189,19 @@ export default function Home() {
       jumpToGuideStep(4);
       return { text: "Taking you to contact. Maheshwaran is open to thoughtful conversations about AI, computer vision, data, and useful product ideas.", audioStep: 4 };
     }
-    if (q.includes("who") || q.includes("about") || q.includes("mahesh")) {
+    if (q.includes("who") || q.includes("about")) {
       jumpToGuideStep(0);
-      return { text: "Maheshwaran is an AI/ML engineer from Erode, India, focused on practical machine learning, computer vision, and data-driven experiences.", audioStep: 0 };
+      return { text: "Maheshwaran is an AI/ML engineer from Erode, India, focused on practical machine learning, computer vision, and data-driven experiences.", audioStep: 5 };
     }
-    return { text: "I can help with the portfolio. Try asking: ‘show the music project’, ‘explain the route project’, ‘what technologies does he use?’, or ‘show his experience’." };
+    if (q.includes("available") || q.includes("opportunity") || q.includes("recruit") || q.includes("open to")) {
+      jumpToGuideStep(4);
+      return { text: "Maheshwaran is open to thoughtful conversations about AI, computer vision, data, internships, and useful product ideas. Use the contact section to start a conversation.", audioStep: 6 };
+    }
+    if (q.includes("strength") || q.includes("approach") || q.includes("collaborat") || q.includes("build") || q.includes("work with")) {
+      jumpToGuideStep(0);
+      return { text: "Maheshwaran enjoys building useful systems where data, vision, and real-world utility meet. His strongest work combines careful analysis with practical product thinking.", audioStep: 7 };
+    }
+    return { text: "I can show the music recommendation project, explain Route 360, describe the technology stack, share Maheshwaran's experience, or take you to contact.", audioStep: 8 };
   };
 
   const handleChatSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -420,7 +451,8 @@ export default function Home() {
             {tourActive ? (
               <>
                 <div className="guide-progress"><span style={{ width: `${((tourIndex + 1) / guideSteps.length) * 100}%` }} /></div>
-                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><button className="voice-button" onClick={toggleVoice} aria-label={isSpeaking ? "Pause Mira's female voice" : "Play Mira's female voice"}>{isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}{isSpeaking ? "pause voice" : "hear Mira · female"}</button></div>
+                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><div className="guide-voice-controls"><button className="voice-button" onClick={toggleVoice} aria-label={isSpeaking ? "Pause Mira's female voice" : "Play Mira's female voice"}>{isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}{isSpeaking ? "pause voice" : "hear Mira · female"}</button><button className="voice-icon-button" onClick={replayVoice} aria-label="Replay Mira's female voice"><RotateCcw size={13} /></button></div></div>
+                <label className="guide-volume"><Volume2 size={12} /><span>volume</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => handleVolumeChange(Number(event.target.value))} aria-label="Mira voice volume" /></label>
                 <span className="guide-eyebrow">{activeGuideStep.eyebrow}</span>
                 <h3>{activeGuideStep.title}</h3>
                 <p>{activeGuideStep.body}</p>

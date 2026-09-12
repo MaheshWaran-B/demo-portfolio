@@ -186,3 +186,9 @@ h2 em { color: var(--acid); font-weight: 400; }
 
 .guide-resume-action { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 9px; color: var(--ink); background: var(--acid); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .04em; transition: transform .18s ease, background .18s ease; }
 .guide-resume-action:hover { background: var(--acid-soft); transform: translateY(-1px); }
+
+.guide-voice-controls { display: inline-flex; align-items: center; gap: 5px; }
+.voice-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; color: var(--acid); border: 1px solid rgba(203,255,42,.35); background: transparent; transition: background .18s ease, color .18s ease, transform .18s ease; }
+.voice-icon-button:hover { color: var(--ink); background: var(--acid); transform: rotate(-12deg); }
+.guide-volume { display: flex; align-items: center; gap: 7px; margin: 9px 0 2px; color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.guide-volume input { flex: 1; min-width: 70px; height: 3px; accent-color: var(--acid); }
