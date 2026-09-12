@@ -23,9 +23,16 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 const resumePath = "/manus-storage/bmahesh_cfffa965.pdf";
+const miraAudio = [
+  "/manus-storage/mira-welcome_643d03f4.wav",
+  "/manus-storage/mira-work_9460607c.wav",
+  "/manus-storage/mira-toolkit_77b7dc87.wav",
+  "/manus-storage/mira-experience_4aac6681.wav",
+  "/manus-storage/mira-contact_3c1477ed.wav",
+];
 
 const navItems = [
   { label: "About", id: "about" },
@@ -54,7 +61,7 @@ const guideSteps = [
 ];
 
 type MiraMessage = { from: "mira" | "recruiter"; text: string; action?: "resume" };
-type MiraResponse = { text: string; action?: "resume" };
+type MiraResponse = { text: string; action?: "resume"; audioStep?: number };
 
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -72,7 +79,7 @@ export default function Home() {
   const [chatMessages, setChatMessages] = useState<MiraMessage[]>([
     { from: "mira", text: "Hi, I’m Mira. Ask me to open a project, explain the stack, or show Maheshwaran’s experience." },
   ]);
-  const voiceSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+  const miraAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const sections = navItems
@@ -90,7 +97,7 @@ export default function Home() {
     sections.forEach((section) => observer.observe(section));
     return () => {
       observer.disconnect();
-      window.speechSynthesis?.cancel();
+      miraAudioRef.current?.pause();
     };
   }, []);
 
@@ -110,61 +117,58 @@ export default function Home() {
   };
 
   const speakGuide = (text: string) => {
-    if (!voiceSupported) return;
-    window.speechSynthesis.cancel();
+    const stepIndex = guideSteps.findIndex((step) => `${step.title} ${step.body}` === text);
+    if (stepIndex >= 0) playMiraAudio(stepIndex);
+  };
+
+  const playMiraAudio = (stepIndex: number) => {
+    const audio = miraAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    audio.src = miraAudio[stepIndex];
     setIsSpeaking(true);
-    const utterance = new SpeechSynthesisUtterance(text);
-    const femaleVoiceHints = ["samantha", "victoria", "karen", "zira", "jenny", "aria", "ava", "susan", "female", "google uk english female", "google us english"];
-    const preferredVoice = window.speechSynthesis.getVoices().find((voice) => femaleVoiceHints.some((hint) => voice.name.toLowerCase().includes(hint)));
-    if (preferredVoice) utterance.voice = preferredVoice;
-    utterance.rate = 0.94;
-    utterance.pitch = 1.08;
-    utterance.volume = 0.9;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+    audio.play().catch(() => setIsSpeaking(false));
   };
 
   const toggleVoice = () => {
-    if (!voiceSupported) return;
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      miraAudioRef.current?.pause();
       setIsSpeaking(false);
       return;
     }
-    speakGuide(`${activeGuideStep.title} ${activeGuideStep.body}`);
+    playMiraAudio(tourIndex);
   };
 
   const answerRecruiter = (question: string): MiraResponse => {
     const q = question.toLowerCase();
     if (q.includes("emotion") || q.includes("music") || q.includes("facial") || q.includes("computer vision")) {
       jumpToGuideStep(1);
-      return { text: "Opening Emotion-Based Music Recommendation. It uses facial emotion recognition with Inception v3, OpenCV, TensorFlow, and Python to connect a detected mood with a playlist." };
+      return { text: "Opening Emotion-Based Music Recommendation. It uses facial emotion recognition with Inception v3, OpenCV, TensorFlow, and Python to connect a detected mood with a playlist.", audioStep: 1 };
     }
     if (q.includes("route") || q.includes("safe") || q.includes("geospatial") || q.includes("map")) {
       jumpToGuideStep(1);
-      return { text: "Here is Route 360. It combines traffic, incidents, weather, and routing data to create a safer, clearer decision layer for Indian roads." };
+      return { text: "Here is Route 360. It combines traffic, incidents, weather, and routing data to create a safer, clearer decision layer for Indian roads.", audioStep: 1 };
     }
     if (q.includes("experience") || q.includes("background") || q.includes("resume") || q.includes("education") || q.includes("internship")) {
       jumpToGuideStep(3);
-      return { text: "Opening the experience section. Maheshwaran is an AI/ML engineer studying at PPG Institute of Technology and completed a Data Science internship at Techvolt, working across 5,000+ records and 10+ visual reports.", action: "resume" };
+      return { text: "Opening the experience section. Maheshwaran is an AI/ML engineer studying at PPG Institute of Technology and completed a Data Science internship at Techvolt, working across 5,000+ records and 10+ visual reports.", action: "resume", audioStep: 3 };
     }
     if (q.includes("data") || q.includes("techvolt") || q.includes("5000") || q.includes("regression") || q.includes("classification")) {
       jumpToGuideStep(3);
-      return { text: "Opening the experience section. At Techvolt, Maheshwaran analyzed 5,000+ records, built regression and classification models, and created 10+ visual reports.", action: "resume" };
+      return { text: "Opening the experience section. At Techvolt, Maheshwaran analyzed 5,000+ records, built regression and classification models, and created 10+ visual reports.", action: "resume", audioStep: 3 };
     }
     if (q.includes("skill") || q.includes("stack") || q.includes("technology") || q.includes("technolog")) {
       jumpToGuideStep(2);
-      return { text: "Opening the toolkit. The core stack includes Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy." };
+      return { text: "Opening the toolkit. The core stack includes Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy.", audioStep: 2 };
     }
     if (q.includes("contact") || q.includes("email") || q.includes("hire") || q.includes("reach")) {
       jumpToGuideStep(4);
-      return { text: "Taking you to contact. Maheshwaran is open to thoughtful conversations about AI, computer vision, data, and useful product ideas." };
+      return { text: "Taking you to contact. Maheshwaran is open to thoughtful conversations about AI, computer vision, data, and useful product ideas.", audioStep: 4 };
     }
     if (q.includes("who") || q.includes("about") || q.includes("mahesh")) {
       jumpToGuideStep(0);
-      return { text: "Maheshwaran is an AI/ML engineer from Erode, India, focused on practical machine learning, computer vision, and data-driven experiences." };
+      return { text: "Maheshwaran is an AI/ML engineer from Erode, India, focused on practical machine learning, computer vision, and data-driven experiences.", audioStep: 0 };
     }
     return { text: "I can help with the portfolio. Try asking: ‘show the music project’, ‘explain the route project’, ‘what technologies does he use?’, or ‘show his experience’." };
   };
@@ -177,21 +181,21 @@ export default function Home() {
     setChatInput("");
     const response = answerRecruiter(question);
     setChatMessages((messages) => [...messages, { from: "mira", text: response.text, action: response.action }]);
-    speakGuide(response.text);
+    if (response.audioStep !== undefined) playMiraAudio(response.audioStep);
   };
 
   const openGuide = () => setGuideOpen(true);
   const closeGuide = () => {
     setGuideOpen(false);
     setTourActive(false);
-    window.speechSynthesis?.cancel();
+    miraAudioRef.current?.pause();
     setIsSpeaking(false);
   };
   const startTour = () => {
     setTourIndex(0);
     setTourActive(true);
     setGuideOpen(true);
-    speakGuide(`${guideSteps[0].title} ${guideSteps[0].body}`);
+    playMiraAudio(0);
     window.setTimeout(() => scrollToId(guideSteps[0].target), 80);
   };
   const moveTour = (direction: 1 | -1) => {
@@ -204,14 +208,14 @@ export default function Home() {
     setTourIndex(safeIndex);
     setTourActive(true);
     scrollToId(guideSteps[safeIndex].target);
-    speakGuide(`${guideSteps[safeIndex].title} ${guideSteps[safeIndex].body}`);
+    playMiraAudio(safeIndex);
   };
   const jumpToGuideStep = (index: number) => {
     setTourIndex(index);
     setTourActive(true);
     setGuideOpen(true);
     scrollToId(guideSteps[index].target);
-    speakGuide(`${guideSteps[index].title} ${guideSteps[index].body}`);
+    playMiraAudio(index);
   };
   const activeGuideStep = guideSteps[tourIndex];
 
@@ -416,7 +420,7 @@ export default function Home() {
             {tourActive ? (
               <>
                 <div className="guide-progress"><span style={{ width: `${((tourIndex + 1) / guideSteps.length) * 100}%` }} /></div>
-                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><button className="voice-button" onClick={toggleVoice} disabled={!voiceSupported} aria-label={isSpeaking ? "Pause Mira's voice" : "Play Mira's voice"}>{isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}{isSpeaking ? "pause voice" : voiceSupported ? "hear Mira" : "voice unavailable"}</button></div>
+                <div className="guide-persona-line"><span className="guide-persona-name">Mira</span><button className="voice-button" onClick={toggleVoice} aria-label={isSpeaking ? "Pause Mira's female voice" : "Play Mira's female voice"}>{isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}{isSpeaking ? "pause voice" : "hear Mira · female"}</button></div>
                 <span className="guide-eyebrow">{activeGuideStep.eyebrow}</span>
                 <h3>{activeGuideStep.title}</h3>
                 <p>{activeGuideStep.body}</p>
@@ -439,6 +443,7 @@ export default function Home() {
             </div>
             <div className="guide-chat-prompts"><button type="button" onClick={() => setChatInput("Show the music project")}>music project</button><button type="button" onClick={() => setChatInput("What technologies does he use?")}>tech stack</button><button type="button" onClick={() => setChatInput("Show his experience")}>experience</button></div>
             <form className="guide-chat-form" onSubmit={handleChatSubmit}><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Mira about the portfolio…" aria-label="Ask Mira about the portfolio" /><button type="submit" aria-label="Send question"><Send size={15} /></button></form>
+            <audio ref={miraAudioRef} onEnded={() => setIsSpeaking(false)} onError={() => setIsSpeaking(false)} preload="auto" aria-hidden="true" />
           </div>
         )}
         <button className="guide-trigger" onClick={guideOpen ? closeGuide : openGuide} aria-label={guideOpen ? "Close Mahesh's guide" : "Open Mahesh's guide"} aria-expanded={guideOpen}>
