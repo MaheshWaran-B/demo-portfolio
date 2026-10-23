@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "1.0.0",
+  "lastReviewed": "2026-10-23",
+  "owner": {
+    "name": "Maheshwaran B",
+    "headline": "AI/ML Engineer",
+    "location": "Erode, India",
+    "email": "maheshwaranbabu726@gmail.com",
+    "phone": "+91 80159 76073",
+    "availability": "Open to thoughtful conversations about AI, computer vision, data, internships, and useful product ideas.",
+    "education": {
+      "degree": "B.E. — Artificial Intelligence & Machine Learning",
+      "institution": "PPG Institute of Technology, Coimbatore",
+      "period": "2023–present",
+      "cgpa": "7.0"
+    }
+  },
+  "summary": {
+    "short": "Maheshwaran is an AI/ML engineer focused on practical machine learning, computer vision, and data-driven experiences.",
+    "recruiterOverview": "Maheshwaran works at the intersection of data, vision, and real-world utility. His portfolio includes an emotion-based music recommendation system, a safer route-planning concept, and an end-to-end data science internship project.",
+    "verifiedHighlights": [
+      "AI/ML engineering student at PPG Institute of Technology",
+      "Data Science Intern at Techvolt in June 2025",
+      "Worked across 5,000+ records during the internship",
+      "Created 10+ visual reports",
+      "Core stack includes Python, TensorFlow, OpenCV, Scikit-learn, FastAPI, SQL, MongoDB, Pandas, and NumPy"
+    ]
+  },
+  "skills": [
+    { "name": "Python", "category": "language", "evidence": "Used across portfolio projects and Techvolt internship work" },
+    { "name": "TensorFlow", "category": "machine learning", "evidence": "Used in the emotion-based music recommendation project" },
+    { "name": "Computer Vision", "category": "specialization", "evidence": "Used for facial emotion recognition project" },
+    { "name": "Scikit-learn", "category": "machine learning", "evidence": "Used for regression and classification work at Techvolt" },
+    { "name": "OpenCV", "category": "computer vision", "evidence": "Used for camera capture and facial emotion recognition" },
+    { "name": "FastAPI", "category": "backend/API", "evidence": "Listed as a core portfolio skill" },
+    { "name": "SQL / MongoDB", "category": "data", "evidence": "Listed as core portfolio skills" },
+    { "name": "Pandas + NumPy", "category": "data", "evidence": "Used for cleaning, exploration, and analysis" },
+    { "name": "Matplotlib", "category": "visualization", "evidence": "Used for internship reporting" }
+  ],
+  "experience": [
+    {
+      "id": "techvolt-data-science-intern",
+      "role": "Data Science Intern",
+      "company": "Techvolt",
+      "period": "June 2025",
+      "duration": "One month",
+      "responsibilities": [
+        "Developed and evaluated regression and classification models",
+        "Worked across 5,000+ records",
+        "Cleaned and explored data",
+        "Performed feature engineering",
+        "Created 10+ visual reports"
+      ],
+      "technologies": ["Python", "NumPy", "Pandas", "Scikit-learn", "Matplotlib"],
+      "outcomes": ["Translated data into visual reports intended to make patterns clearer for decisions"],
+      "notSpecified": ["Exact dataset domain", "Model names", "Benchmark scores", "Production deployment details"]
+    }
+  ],
+  "projects": [
+    {
+      "id": "emotion-based-music-recommendation",
+      "name": "Emotion-Based Music Recommendation",
+      "type": "Computer Vision",
+      "role": "Team Lead",
+      "status": "Portfolio project / live pipeline concept",
+      "oneLine": "A facial emotion recognition pipeline that connects a detected mood with a playlist.",
+      "problem": "Use a person's facial expression as an input for a more responsive music recommendation experience.",
+      "approach": [
+        "Capture facial input with OpenCV",
+        "Recognize emotion using a fine-tuned Inception v3 model",
+        "Use TensorFlow and Python to connect the detected emotion to a playlist",
+        "Support four human emotional states in the portfolio description"
+      ],
+      "personalContribution": "Maheshwaran is listed as Team Lead. The portfolio does not further break down individual task ownership, so Mira must not infer specific implementation ownership beyond the team-lead role.",
+      "technologies": ["Python", "TensorFlow", "Inception v3", "OpenCV"],
+      "outcomes": ["Real-time facial emotion recognition pipeline concept", "Emotion-responsive playlist flow", "Four emotional states represented in the portfolio experience"],
+      "limitationsOrUnknowns": ["No verified benchmark comparison is provided", "No verified public GitHub or live demo URL is provided", "Production deployment details are not specified"],
+      "futureImprovements": ["Add verified latency and accuracy measurements", "Document model comparison and evaluation protocol", "Add privacy and consent handling for camera input", "Provide a public demo only if one exists"],
+      "links": { "github": null, "demo": null, "sectionId": "work" }
+    },
+    {
+      "id": "route-360-safe-route-planner",
+      "name": "Route 360 — Safe Route Planner",
+      "type": "Geospatial AI",
+      "role": "Developer",
+      "status": "Portfolio project / route intelligence concept",
+      "oneLine": "A route-safety layer for Indian roads that combines traffic, incidents, weather, and routing data.",
+      "problem": "Make route decisions clearer by surfacing hazards and context before they become surprises.",
+      "approach": [
+        "Fuse traffic, incident, weather, and routing inputs",
+        "Present a readable decision layer for Indian roads",
+        "Surface route conditions using clear, caution, and hazard states"
+      ],
+      "personalContribution": "Maheshwaran is listed as Developer. The portfolio does not specify a more detailed task breakdown.",
+      "technologies": ["Leaflet.js", "TomTom APIs", "OSRM", "OpenWeatherMap"],
+      "outcomes": ["Unified route-safety concept", "Hazard-oriented route presentation"],
+      "limitationsOrUnknowns": ["No verified live API configuration is provided", "No verified public GitHub or live demo URL is provided", "No verified safety-accuracy benchmark is provided"],
+      "futureImprovements": ["Add source freshness and fallback behavior", "Evaluate route-safety predictions against real incidents", "Document API costs, rate limits, and privacy considerations"],
+      "links": { "github": null, "demo": null, "sectionId": "work" }
+    },
+    {
+      "id": "techvolt-analysis-layer",
+      "name": "From Raw Rows to Clear Decisions",
+      "type": "Data Science",
+      "role": "Internship analysis layer",
+      "status": "Techvolt internship work",
+      "oneLine": "An end-to-end analysis workflow across 5,000+ records with model evaluation and visual reporting.",
+      "problem": "Turn messy records into clearer patterns and more confident decisions.",
+      "approach": [
+        "Clean and explore the data",
+        "Perform feature engineering",
+        "Build and evaluate regression and classification models",
+        "Translate findings into 10+ visual reports"
+      ],
+      "personalContribution": "Maheshwaran developed and evaluated models, worked across 5,000+ records, and created 10+ visual reports during the Techvolt Data Science internship.",
+      "technologies": ["Python", "NumPy", "Pandas", "Scikit-learn", "Matplotlib"],
+      "outcomes": ["5,000+ records analyzed", "10+ visual reports created", "Regression and classification workflow completed"],
+      "limitationsOrUnknowns": ["Dataset domain and target variables are not specified", "Model benchmark scores are not specified", "Public code and demo links are not provided"],
+      "futureImprovements": ["Add reproducible evaluation tables", "Document data dictionary and validation split", "Add a deployable reporting or API layer if permitted"],
+      "links": { "github": null, "demo": null, "sectionId": "experience" }
+    }
+  ],
+  "responsePolicy": {
+    "mustNotInvent": ["Metrics", "model comparisons", "employer claims", "project URLs", "deployment status", "individual task ownership beyond the recorded role"],
+    "unknownResponse": "I don’t have a verified answer for that detail in Maheshwaran’s portfolio. I can show the related project, or you can contact him directly for a deeper technical discussion.",
+    "contactCta": "For details that are not documented here, please contact Maheshwaran directly at maheshwaranbabu726@gmail.com.",
+    "sourceLabels": ["resume", "portfolio", "user-provided project detail"]
+  }
+}
