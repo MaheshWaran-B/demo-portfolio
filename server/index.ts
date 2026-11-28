@@ -2,6 +2,7 @@ import express from "express";
 import { createServer } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
+import { handleMiraAnswer } from "./miraGrounded";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +11,8 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
 
+  app.use(express.json({ limit: "32kb" }));
+
   // Serve static files from dist/public in production
   const staticPath =
     process.env.NODE_ENV === "production"
@@ -17,6 +20,11 @@ async function startServer() {
       : path.resolve(__dirname, "..", "dist", "public");
 
   app.use(express.static(staticPath));
+
+  app.post("/api/mira/answer", async (req, res) => {
+    const result = await handleMiraAnswer(req.body);
+    res.status(result.status).json(result.body);
+  });
 
   // Handle client-side routing - serve index.html for all routes
   app.get("*", (_req, res) => {
