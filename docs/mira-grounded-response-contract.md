@@ -6,8 +6,8 @@ The project now includes a server-side `POST /api/mira/answer` route in `server/
 - The server owns the imported knowledge base; the browser cannot replace it.
 - Requests are bounded and validated with Zod.
 - Provider responses are parsed as JSON and validated against the response contract before returning them.
-- Provider credentials are read only from server environment variables: `MIRA_AI_API_KEY`, `MIRA_AI_BASE_URL`, and `MIRA_AI_MODEL`.
-- The provider adapter is OpenAI-compatible and intentionally remains disabled until all three variables are configured.
+- Provider credentials are read only from server environment variables. If custom Mira variables are present, the endpoint uses `MIRA_AI_API_KEY`, `MIRA_AI_BASE_URL`, and `MIRA_AI_MODEL`; otherwise it can use the existing server-side `BUILT_IN_FORGE_API_KEY` and `BUILT_IN_FORGE_API_URL` with the supported `gemini-3.5-flash-lite` default.
+- The provider adapter is OpenAI-compatible and never sends credentials to the browser.
 - If the provider is not configured, times out, fails, or returns invalid JSON, the route returns a safe grounded fallback rather than an invented answer.
 - No OAuth, WebLLM, client-side API key, multilingual support, or recruiter-question storage was added.
 

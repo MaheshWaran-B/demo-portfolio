@@ -75,16 +75,70 @@ function fallbackResponse(reason: string): MiraGroundedResponse {
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-  return JSON.parse(trimmed);
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return JSON.parse(trimmed.replace(/,\s*([}\]])/g, "$1"));
+  }
+}
+
+function normalizeProviderResponse(value: unknown): MiraGroundedResponse {
+  const candidate = value as Record<string, unknown>;
+  if (candidate && typeof candidate === "object" && "confidence" in candidate) {
+    return responseSchema.parse(candidate);
+  }
+
+  const answer = typeof candidate?.answer === "string" ? candidate.answer : "";
+  const status = candidate?.grounding && typeof candidate.grounding === "object"
+    ? (candidate.grounding as Record<string, unknown>).status
+    : candidate?.status;
+  const groundingStatus = status === "grounded" || status === "partially_grounded" || status === "not_found"
+    ? status
+    : "not_found";
+  const entries = candidate?.grounding && typeof candidate.grounding === "object"
+    ? (candidate.grounding as Record<string, unknown>).entries
+    : [];
+  const unknowns = candidate?.grounding && typeof candidate.grounding === "object"
+    ? (candidate.grounding as Record<string, unknown>).unknowns
+    : [];
+  const sources = Array.isArray(entries)
+    ? entries.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const item = entry as Record<string, unknown>;
+        return typeof item.id === "string" && typeof item.aspect === "string"
+          ? [{ type: "portfolio" as const, id: item.id, claim: item.aspect }]
+          : [];
+      })
+    : [];
+  const actions: MiraGroundedResponse["actions"] = [];
+  if (typeof candidate?.open_section === "string") {
+    actions.push({ type: "open_section", label: "Open related work", sectionId: candidate.open_section, url: null });
+  }
+  if (candidate?.download_resume) {
+    actions.push({ type: "download_resume", label: "Download Resume", sectionId: null, url: null });
+  }
+
+  return responseSchema.parse({
+    answer,
+    confidence: groundingStatus === "grounded" ? "high" : groundingStatus === "partially_grounded" ? "medium" : "low",
+    grounding: {
+      status: groundingStatus,
+      sources,
+      unknowns: Array.isArray(unknowns) ? unknowns.filter((item): item is string => typeof item === "string") : [],
+    },
+    actions,
+    audio: { mode: "none", text: answer, audioUrl: null },
+  });
 }
 
 async function askCompatibleProvider(request: MiraRequest): Promise<MiraGroundedResponse> {
-  const apiKey = process.env.MIRA_AI_API_KEY;
-  const baseUrl = process.env.MIRA_AI_BASE_URL;
-  const model = process.env.MIRA_AI_MODEL;
-  if (!apiKey || !baseUrl || !model) {
+  const apiKey = process.env.MIRA_AI_API_KEY || process.env.BUILT_IN_FORGE_API_KEY;
+  const configuredBaseUrl = process.env.MIRA_AI_BASE_URL || process.env.BUILT_IN_FORGE_API_URL;
+  const model = process.env.MIRA_AI_MODEL || "gemini-3.5-flash-lite";
+  if (!apiKey || !configuredBaseUrl || !model) {
     throw new Error("Mira AI provider is not configured");
   }
+  const baseUrl = configuredBaseUrl.replace(/\/$/, "").endsWith("/v1") ? configuredBaseUrl.replace(/\/$/, "") : `${configuredBaseUrl.replace(/\/$/, "")}/v1`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
@@ -95,7 +149,7 @@ async function askCompatibleProvider(request: MiraRequest): Promise<MiraGrounded
       body: JSON.stringify({
         model,
         temperature: 0.1,
-        response_format: { type: "json_object" },
+        max_tokens: 1400,
         messages: [
           { role: "system", content: buildPrompt(request) },
           ...(request.conversation ?? []).map((message) => ({ role: message.role, content: message.content })),
@@ -108,7 +162,7 @@ async function askCompatibleProvider(request: MiraRequest): Promise<MiraGrounded
     const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
     const content = payload.choices?.[0]?.message?.content;
     if (!content) throw new Error("Provider returned no answer");
-    return responseSchema.parse(extractJson(content));
+    return normalizeProviderResponse(extractJson(content));
   } finally {
     clearTimeout(timeout);
   }
@@ -121,6 +175,7 @@ export async function handleMiraAnswer(body: unknown): Promise<{ status: number;
     return { status: 200, body: await askCompatibleProvider(parsed.data) };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown provider error";
+    console.error(`[mira] grounded provider failure: ${message}`);
     const status = message === "Mira AI provider is not configured" ? 503 : 502;
     return { status, body: fallbackResponse(status === 503 ? "The grounded AI provider is not configured yet." : "The grounded AI provider did not return a validated answer.") };
   }
