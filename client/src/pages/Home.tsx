@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { MiraGroundedAction, MiraGroundedResponse } from "@/data/miraContract";
 
 const resumePath = "/manus-storage/bmahesh_cfffa965.pdf";
 const miraAudio = [
@@ -65,7 +66,7 @@ const guideSteps = [
   { target: "contact", eyebrow: "05 / Next step", title: "Start a useful conversation.", body: "Have a problem worth exploring? Send Maheshwaran an email or use the contact details to start a conversation." },
 ];
 
-type MiraMessage = { from: "mira" | "recruiter"; text: string; action?: "resume" };
+type MiraMessage = { from: "mira" | "recruiter"; text: string; action?: "resume"; actions?: MiraGroundedAction[] };
 type MiraResponse = { text: string; action?: "resume"; audioStep?: number };
 
 function scrollToId(id: string) {
@@ -82,6 +83,7 @@ export default function Home() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [volume, setVolume] = useState(0.9);
   const [chatInput, setChatInput] = useState("");
+  const [isAnswering, setIsAnswering] = useState(false);
   const [chatMessages, setChatMessages] = useState<MiraMessage[]>([
     { from: "mira", text: "Hi, I’m Mira. Ask me to open a project, explain the stack, or show Maheshwaran’s experience." },
   ]);
@@ -163,6 +165,22 @@ export default function Home() {
     playMiraAudio(tourIndex);
   };
 
+  const playDynamicAudio = (audioUrl: string | null | undefined) => {
+    if (!audioUrl || !miraAudioRef.current) return;
+    const audio = miraAudioRef.current;
+    audio.pause();
+    audio.src = audioUrl;
+    audio.currentTime = 0;
+    audio.volume = volume;
+    setIsSpeaking(true);
+    audio.play().catch(() => setIsSpeaking(false));
+  };
+
+  const applyMiraAction = (action: MiraGroundedAction) => {
+    if (action.type === "open_section" && action.sectionId) scrollToId(action.sectionId);
+    if (action.type === "contact") scrollToId(action.sectionId || "contact");
+  };
+
   const answerRecruiter = (question: string): MiraResponse => {
     const q = question.toLowerCase();
     if (q.includes("emotion") || q.includes("music") || q.includes("facial") || q.includes("computer vision")) {
@@ -204,15 +222,43 @@ export default function Home() {
     return { text: "I can show the music recommendation project, explain Route 360, describe the technology stack, share Maheshwaran's experience, or take you to contact.", audioStep: 8 };
   };
 
-  const handleChatSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const question = chatInput.trim();
-    if (!question) return;
+  const submitRecruiterQuestion = async (question: string) => {
+    if (!question || isAnswering) return;
     setChatMessages((messages) => [...messages, { from: "recruiter", text: question }]);
     setChatInput("");
-    const response = answerRecruiter(question);
-    setChatMessages((messages) => [...messages, { from: "mira", text: response.text, action: response.action }]);
-    if (response.audioStep !== undefined) playMiraAudio(response.audioStep);
+    setIsAnswering(true);
+
+    try {
+      const response = await fetch("/api/mira/answer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          question,
+          conversation: chatMessages.slice(-6).map((message) => ({ role: message.from === "mira" ? "assistant" : "user", content: message.text })),
+          context: { activeSection, activeProjectId: null },
+        }),
+      });
+      const payload = await response.json() as Partial<MiraGroundedResponse>;
+      if (typeof payload.answer === "string" && payload.grounding && Array.isArray(payload.actions)) {
+        setChatMessages((messages) => [...messages, { from: "mira", text: payload.answer as string, actions: payload.actions as MiraGroundedAction[] }]);
+        payload.actions.forEach((action) => applyMiraAction(action));
+        playDynamicAudio(payload.audio?.audioUrl);
+        return;
+      }
+    } catch {
+      // The static preview may not expose the production API route; use local Mira below.
+    } finally {
+      setIsAnswering(false);
+    }
+
+    const localResponse = answerRecruiter(question);
+    setChatMessages((messages) => [...messages, { from: "mira", text: localResponse.text, action: localResponse.action }]);
+    if (localResponse.audioStep !== undefined) playMiraAudio(localResponse.audioStep);
+  };
+
+  const handleChatSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void submitRecruiterQuestion(chatInput.trim());
   };
 
   const openGuide = () => setGuideOpen(true);
@@ -471,7 +517,8 @@ export default function Home() {
             )}
             <div className="guide-chat-divider"><span>ASK MIRA</span><span>portfolio knowledge / local</span></div>
             <div className="guide-chat-log" aria-live="polite">
-              {chatMessages.slice(-4).map((message, index) => <div className={`guide-message ${message.from}`} key={`${message.from}-${index}`}><span>{message.from === "mira" ? "M" : "YOU"}</span><div><p>{message.text}</p>{message.action === "resume" && <a className="guide-resume-action" href={resumePath} download><Download size={13} /> Download Resume</a>}</div></div>)}
+              {chatMessages.slice(-4).map((message, index) => <div className={`guide-message ${message.from}`} key={`${message.from}-${index}`}><span>{message.from === "mira" ? "M" : "YOU"}</span><div><p>{message.text}</p>{message.action === "resume" && <a className="guide-resume-action" href={resumePath} download><Download size={13} /> Download Resume</a>}{message.actions?.map((action, actionIndex) => action.type === "external_link" && action.url ? <a className="guide-resume-action" href={action.url} target="_blank" rel="noreferrer" key={`${action.type}-${actionIndex}`}><ArrowUpRight size={13} /> {action.label}</a> : action.type === "download_resume" ? <a className="guide-resume-action" href={resumePath} download key={`${action.type}-${actionIndex}`}><Download size={13} /> {action.label}</a> : <button className="guide-resume-action guide-action-button" onClick={() => applyMiraAction(action)} key={`${action.type}-${actionIndex}`}><ArrowUpRight size={13} /> {action.label}</button>)}</div></div>)}
+              {isAnswering && <div className="guide-message mira"><span>M</span><div><p className="guide-thinking">Mira is checking the verified portfolio…</p></div></div>}
             </div>
             <div className="guide-chat-prompts"><button type="button" onClick={() => setChatInput("Show the music project")}>music project</button><button type="button" onClick={() => setChatInput("What technologies does he use?")}>tech stack</button><button type="button" onClick={() => setChatInput("Show his experience")}>experience</button></div>
             <form className="guide-chat-form" onSubmit={handleChatSubmit}><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Mira about the portfolio…" aria-label="Ask Mira about the portfolio" /><button type="submit" aria-label="Send question"><Send size={15} /></button></form>

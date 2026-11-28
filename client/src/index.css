@@ -192,3 +192,7 @@ h2 em { color: var(--acid); font-weight: 400; }
 .voice-icon-button:hover { color: var(--ink); background: var(--acid); transform: rotate(-12deg); }
 .guide-volume { display: flex; align-items: center; gap: 7px; margin: 9px 0 2px; color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .guide-volume input { flex: 1; min-width: 70px; height: 3px; accent-color: var(--acid); }
+
+.guide-action-button { font: inherit; cursor: pointer; }
+.guide-thinking { color: var(--muted); font-style: italic; }
+.guide-chat-form button:disabled { opacity: .45; cursor: wait; }
