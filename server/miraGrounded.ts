@@ -74,43 +74,106 @@ function fallbackResponse(reason: string): MiraGroundedResponse {
 }
 
 function extractJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    return JSON.parse(trimmed.replace(/,\s*([}\]])/g, "$1"));
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+  const candidates = [cleaned];
+  const objectStart = cleaned.indexOf("{");
+  const objectEnd = cleaned.lastIndexOf("}");
+  if (objectStart >= 0 && objectEnd > objectStart) candidates.push(cleaned.slice(objectStart, objectEnd + 1));
+
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      try {
+        return JSON.parse(candidate.replace(/,\s*([}\]])/g, "$1"));
+      } catch {
+        // Try the next bounded candidate before reporting a provider-format failure.
+      }
+    }
   }
+
+  throw new Error("Provider returned invalid JSON");
 }
 
-function normalizeProviderResponse(value: unknown): MiraGroundedResponse {
+function enrichGroundedResponse(response: MiraGroundedResponse, request: MiraRequest): MiraGroundedResponse {
+  if (response.grounding.status === "not_found") return response;
+
+  const query = `${request.question} ${request.context?.activeProjectId ?? ""} ${request.context?.activeSection ?? ""}`.toLowerCase();
+  const project = request.context?.activeProjectId
+    ? knowledgeBase.projects.find((item) => item.id === request.context?.activeProjectId)
+    : knowledgeBase.projects.find((item) => {
+        const projectName = item.name.toLowerCase();
+        return query.includes(item.id) || projectName.split(/\W+/).filter((word) => word.length > 3).some((word) => query.includes(word));
+      });
+  const experienceQuestion = /experience|intern|background|resume|education|cgpa|college|degree|techvolt/.test(query);
+  const sources = response.grounding.sources.length > 0
+    ? response.grounding.sources
+    : project
+      ? [{ type: "portfolio" as const, id: project.id, claim: `${project.name}: ${project.oneLine}` }]
+      : experienceQuestion
+        ? [{ type: "resume" as const, id: "techvolt-data-science-intern", claim: "Techvolt Data Science Intern: 5,000+ records, regression and classification models, and 10+ visual reports." }]
+        : [{ type: "portfolio" as const, id: "owner-summary", claim: knowledgeBase.summary.short }];
+
+  const actions = [...response.actions];
+  if (project && !actions.some((action) => action.type === "open_section")) {
+    actions.unshift({ type: "open_section", label: `Open ${project.name}`, sectionId: project.links.sectionId, url: null });
+  }
+  if (experienceQuestion && !actions.some((action) => action.type === "download_resume")) {
+    actions.push({ type: "download_resume", label: "Download Resume", sectionId: null, url: null });
+  }
+
+  return {
+    ...response,
+    grounding: { ...response.grounding, sources },
+    actions: actions.slice(0, 4),
+  };
+}
+
+function normalizeProviderResponse(value: unknown, request: MiraRequest): MiraGroundedResponse {
   const candidate = value as Record<string, unknown>;
   if (candidate && typeof candidate === "object" && "confidence" in candidate) {
-    return responseSchema.parse(candidate);
+    const parsed = responseSchema.safeParse(candidate);
+    if (parsed.success) return enrichGroundedResponse(parsed.data, request);
   }
 
   const answer = typeof candidate?.answer === "string" ? candidate.answer : "";
-  const status = candidate?.grounding && typeof candidate.grounding === "object"
-    ? (candidate.grounding as Record<string, unknown>).status
+  const grounding = candidate?.grounding && typeof candidate.grounding === "object"
+    ? candidate.grounding as Record<string, unknown>
+    : {};
+  const status = Object.keys(grounding).length > 0
+    ? grounding.status
     : candidate?.status;
   const groundingStatus = status === "grounded" || status === "partially_grounded" || status === "not_found"
     ? status
     : "not_found";
-  const entries = candidate?.grounding && typeof candidate.grounding === "object"
-    ? (candidate.grounding as Record<string, unknown>).entries
-    : [];
-  const unknowns = candidate?.grounding && typeof candidate.grounding === "object"
-    ? (candidate.grounding as Record<string, unknown>).unknowns
-    : [];
-  const sources = Array.isArray(entries)
-    ? entries.flatMap((entry) => {
+  const entries = Array.isArray(grounding.entries) ? grounding.entries : Array.isArray(grounding.sources) ? grounding.sources : [];
+  const unknowns = grounding.unknowns;
+  const sources = entries.flatMap((entry) => {
         if (!entry || typeof entry !== "object") return [];
         const item = entry as Record<string, unknown>;
-        return typeof item.id === "string" && typeof item.aspect === "string"
-          ? [{ type: "portfolio" as const, id: item.id, claim: item.aspect }]
+        const type = item.type === "resume" || item.type === "portfolio" || item.type === "user-provided project detail"
+          ? item.type
+          : "portfolio" as const;
+        const claim = typeof item.claim === "string" ? item.claim : item.aspect;
+        return typeof item.id === "string" && typeof claim === "string"
+          ? [{ type, id: item.id, claim }]
           : [];
+      });
+  const actions: MiraGroundedResponse["actions"] = Array.isArray(candidate?.actions)
+    ? candidate.actions.flatMap((action) => {
+        if (!action || typeof action !== "object") return [];
+        const item = action as Record<string, unknown>;
+        const type = item.type;
+        if (type !== "open_section" && type !== "download_resume" && type !== "external_link" && type !== "contact") return [];
+        if (typeof item.label !== "string" || item.label.trim().length === 0) return [];
+        return [{
+          type,
+          label: item.label,
+          sectionId: typeof item.sectionId === "string" || item.sectionId === null ? item.sectionId : null,
+          url: typeof item.url === "string" || item.url === null ? item.url : null,
+        }];
       })
     : [];
-  const actions: MiraGroundedResponse["actions"] = [];
   if (typeof candidate?.open_section === "string") {
     actions.push({ type: "open_section", label: "Open related work", sectionId: candidate.open_section, url: null });
   }
@@ -118,7 +181,7 @@ function normalizeProviderResponse(value: unknown): MiraGroundedResponse {
     actions.push({ type: "download_resume", label: "Download Resume", sectionId: null, url: null });
   }
 
-  return responseSchema.parse({
+  return enrichGroundedResponse(responseSchema.parse({
     answer,
     confidence: groundingStatus === "grounded" ? "high" : groundingStatus === "partially_grounded" ? "medium" : "low",
     grounding: {
@@ -128,13 +191,13 @@ function normalizeProviderResponse(value: unknown): MiraGroundedResponse {
     },
     actions,
     audio: { mode: "none", text: answer, audioUrl: null },
-  });
+  }), request);
 }
 
 async function askCompatibleProvider(request: MiraRequest): Promise<MiraGroundedResponse> {
-  const apiKey = process.env.MIRA_AI_API_KEY || process.env.BUILT_IN_FORGE_API_KEY;
-  const configuredBaseUrl = process.env.MIRA_AI_BASE_URL || process.env.BUILT_IN_FORGE_API_URL;
-  const model = process.env.MIRA_AI_MODEL || "gemini-3.5-flash-lite";
+  const apiKey = process.env.MIRA_AI_API_KEY || process.env.MANUS_API_KEY || process.env.BUILT_IN_FORGE_API_KEY;
+  const configuredBaseUrl = process.env.MIRA_AI_BASE_URL || process.env.MANUS_API_URL || process.env.BUILT_IN_FORGE_API_URL;
+  const model = process.env.MIRA_AI_MODEL || "gemini-3.8-flash";
   if (!apiKey || !configuredBaseUrl || !model) {
     throw new Error("Mira AI provider is not configured");
   }
@@ -162,7 +225,7 @@ async function askCompatibleProvider(request: MiraRequest): Promise<MiraGrounded
     const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
     const content = payload.choices?.[0]?.message?.content;
     if (!content) throw new Error("Provider returned no answer");
-    return normalizeProviderResponse(extractJson(content));
+    return normalizeProviderResponse(extractJson(content), request);
   } finally {
     clearTimeout(timeout);
   }

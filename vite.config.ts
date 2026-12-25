@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
+import { handleMiraAnswer } from "./server/miraGrounded";
+import { consumeMiraRateLimit, getClientKey } from "./server/miraRateLimit";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -203,7 +205,54 @@ function vitePluginStorageProxy(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginStorageProxy()];
+function vitePluginMiraApi(): Plugin {
+  return {
+    name: "mira-grounded-api",
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use("/api/mira/answer", async (req, res, next) => {
+        if (req.method !== "POST") {
+          next();
+          return;
+        }
+
+        const limit = consumeMiraRateLimit(getClientKey(req.headers));
+        if (!limit.allowed) {
+          res.writeHead(429, {
+            "content-type": "application/json",
+            "retry-after": String(limit.retryAfterSeconds),
+          });
+          res.end(JSON.stringify({ error: "Mira is receiving many questions right now. Please try again shortly." }));
+          return;
+        }
+
+        let body = "";
+        let size = 0;
+        req.on("data", (chunk: Buffer | string) => {
+          size += Buffer.byteLength(chunk);
+          if (size > 32 * 1024) {
+            res.writeHead(413, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: "Mira request is too large." }));
+            req.destroy();
+            return;
+          }
+          body += chunk.toString();
+        });
+        req.on("end", async () => {
+          try {
+            const result = await handleMiraAnswer(JSON.parse(body));
+            res.writeHead(result.status, { "content-type": "application/json" });
+            res.end(JSON.stringify(result.body));
+          } catch {
+            res.writeHead(400, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: "Invalid Mira request." }));
+          }
+        });
+      });
+    },
+  };
+}
+
+const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginStorageProxy(), vitePluginMiraApi()];
 
 export default defineConfig({
   plugins,

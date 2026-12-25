@@ -3,6 +3,7 @@ import { createServer } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { handleMiraAnswer } from "./miraGrounded";
+import { consumeMiraRateLimit, getClientKey } from "./miraRateLimit";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,6 +23,12 @@ async function startServer() {
   app.use(express.static(staticPath));
 
   app.post("/api/mira/answer", async (req, res) => {
+    const limit = consumeMiraRateLimit(getClientKey(req.headers));
+    if (!limit.allowed) {
+      res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+      res.status(429).json({ error: "Mira is receiving many questions right now. Please try again shortly." });
+      return;
+    }
     const result = await handleMiraAnswer(req.body);
     res.status(result.status).json(result.body);
   });
